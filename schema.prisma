@@ -1,0 +1,64 @@
+// prisma/schema.prisma
+// Database schema for StandupAI
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  image         String?
+  githubToken   String?   // encrypted GitHub personal access token
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  standups      Standup[]
+  weeklyReports WeeklyReport[]
+
+  @@map("users")
+}
+
+model Standup {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  rawInput    String   // the free-form text the user typed
+  
+  // AI-structured output
+  didYesterday  String[] // what was done
+  doingToday    String[] // what's planned
+  blockers      String[] // any blockers
+
+  // GitHub context (optional, auto-fetched)
+  githubCommits Json?    // raw commit data used to pre-fill
+
+  date        DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("standups")
+}
+
+model WeeklyReport {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  weekStart DateTime
+  weekEnd   DateTime
+  summary   String   // AI-generated narrative summary
+  highlights String[] // key achievements
+  carried   String[] // things carried over to next week
+
+  createdAt DateTime @default(now())
+
+  @@map("weekly_reports")
+}
